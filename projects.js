@@ -18,9 +18,69 @@
      body      array of blocks. Each block is either:
                  { p: "a paragraph of text (HTML allowed)" }
                  { h: "a subheading" }
+                 { video: "media/clip.mp4", caption: "a clip inside the write-up" }
+                 { images: [{ src, label, shape }, …], caption: "pictures side by side, stacked on phones" }
+                 { videos: [{ src, label, shape }, …], caption: "videos side by side; shape is width / height" }
    ============================================================ */
 
 const PROJECTS = [
+  {
+    id: "wing-flight-maps",
+    title: "Centimeter Flight Maps",
+    subtitle: "Georgia Tech + Wing · GNSS, IMU and cameras in factor graphs",
+    tag: "Drones / Splats",
+    date: "Fall 2026",
+    cardVideo: "media/hongkong-card.mp4",
+    links: {
+      github: "https://github.com/kathirgounder/flightmap",
+      codepen: "",
+      live: ""
+    },
+    videos: [
+      { src: "media/swiss-tour.mp4", caption: "Farmland near Lausanne, rebuilt from one flight of a fixed-wing drone: 418 pictures, 16 million splats. Every frame is drawn from the map; no photograph is shown. Data: Skaloud, Cucci and Joseph Paul, EPFL 2021, CC BY 4.0." },
+      { src: "media/swiss-targets.mp4", caption: "The same splat over the surveyed targets. The numbers are our miss at each one: east / north / height. This splat uses an earlier single-flight solve (6.5 cm RMS); the two-flight map is at 3.9 cm." }
+    ],
+    body: [
+      { p: "A drone comes home with three logs: raw satellite signals, an inertial sensor, and thousands of pictures. This project, in Dr. Frank Dellaert's lab with flight data from <a href='https://wing.com' target='_blank' rel='noopener'>Wing</a>, turns those logs into one 3D map placed on the Earth, with no survey markers on the ground. On public data, where the answer is known, it's good to a few centimeters." },
+
+      { h: "The trick: count wavelengths" },
+      { p: "Ordinary GPS ranging is good to about a meter. The radio wave underneath it can be measured to millimeters, but the receiver only sees where it is within a wave, not how many whole waves sit between it and the satellite. Each wave is 19 cm long, so one wrong count is a 19 cm mistake. Solve for those counts, hold them at whole numbers, and meters become centimeters." },
+
+      { h: "Four factor graphs" },
+      { p: "Everything is solved in <code>GTSAM</code>, one graph feeding the next:" },
+      { p: "<strong>1. Positions.</strong> Satellite signals from the drone and a base station give the antenna's path and the whole-number counts.<br><strong>2. Camera poses.</strong> With that path held, the pictures and the inertial sensor give the camera's pose for every picture.<br><strong>3. Joint map.</strong> Several flights share landmarks and are solved together, along with each flight's camera clock error.<br><strong>4. Registration.</strong> Every other flight is fitted to the finished map, one at a time." },
+      { p: "The splats are then trained on those poses. The poses stay fixed: they are never nudged to make a render look better." },
+
+      { h: "Does it work? Surveyed targets in Switzerland" },
+      { p: "EPFL flew a fixed-wing drone over farmland near Lausanne and surveyed targets on the ground. The solve never sees them. With two flights in one map, it misses them by <strong>3.9 cm in 3D (RMS over 38 targets)</strong>. The dataset's authors got 3.6 cm on one flight using a two-frequency receiver; I only use one frequency. The two videos at the top are a splat of one of those flights." },
+      { p: "One surprise came out of this. The two flights disagreed about the height of the ground by more than a meter in some fields. They were flown twelve days apart in early summer: the corn had grown and the grain had been cut. Now the pipeline only ties flights together on ground whose height didn't change." },
+
+      { h: "And against RTK in Hong Kong" },
+      { p: "On three flights of the public MARS-LVIG dataset, over an airfield in Hong Kong, the antenna path differs from the drone's own real-time RTK by <strong>3.9 to 5.1 cm RMS</strong>. First comes the sparse reconstruction, then a color splat trained on its poses." },
+      { video: "media/hongkong-sparse.mp4", caption: "The sparse reconstruction of one flight: 91,918 landmarks, and in gold the path through the 696 pictures that placed them." },
+      { videos: [
+          { src: "media/hongkong-tour.mp4", label: "A tour of the splat: 5 million splats, no photograph shown", shape: 1.778 },
+          { src: "media/hongkong-replay.mp4", label: "The flight replayed at 10x: the drone's picture, then the map from the same pose", shape: 2.388 }
+        ],
+        caption: "22 of the 652 pictures in the replay were kept out of training. Data: MARS-LVIG, CC BY-NC-SA; these videos carry the same license." },
+
+      { h: "28 Wing flights in one map" },
+      { p: "Then the real thing: 28 of Wing's test flights. Twelve are solved together and the other sixteen are fitted to them one at a time. The splat trained on all of them covers 3.9 square km." },
+      { video: "media/wing-map.mp4", caption: "28 Wing flights in one map: 3.9 square km, 27 million splats. Every frame is drawn from the map; no photograph is shown." },
+      { images: [
+          { src: "media/wing-map-from-above.jpg", label: "The map, from straight above" },
+          { src: "media/wing-flights-per-cell.jpg", label: "How many flights crossed each cell" }
+        ],
+        caption: "The same ground at the same scale. Up to 12 of the 28 flights cross near the landing pads; at the edges there is only one. Holes in the map are ground the cameras didn't cover. Flight counts redrawn from Wing's coverage map. Satellite imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community." },
+
+      { h: "What it can't do" },
+      { p: "Centimeter accuracy is measured on the public datasets, not on Wing's site, where there is nothing surveyed to compare with. The map is only as good as what the drones looked at: the edges that few pictures cover are thin. And it all runs after the flight, not during it." },
+
+      { h: "Tech" },
+      { p: "<code>GTSAM</code>, Python, <code>gsplat</code>, Brush, OpenCV. FlexGlue matches tie the two Swiss flights together and seed the Wing and Hong Kong splats. The reconstruction code is open source as <a href='https://github.com/kathirgounder/flightmap' target='_blank' rel='noopener'>flightmap</a>, with a Swiss flight bundled so you can run it in half a minute. Wing's data is not included." }
+    ]
+  },
+
   {
     id: "reconstructions",
     title: "3D Reconstructions",
@@ -118,26 +178,44 @@ const PROJECTS = [
 
 /* ============================================================
    Photography — drop image files in media/photos/ and add a
-   row here. `span` (optional) lets a photo take 2 columns for
-   a looser, gallery feel: span: 2
+   row to a collage. Each collage is one list of about 13; the
+   "Next" button above the photos steps through them. To start
+   a new collage, add another [ … ] list.
    ============================================================ */
 // Order is tuned so similar / same-scene shots aren't placed next to each other.
-const PHOTOS = [
-  { src: "media/photos/photo-1.jpg",  caption: "" },  // foggy field
-  { src: "media/photos/photo-8.jpg",  caption: "" },  // Cathedral Peak
-  { src: "media/photos/photo-9.jpg",  caption: "" },  // harbor boats
-  { src: "media/photos/photo-5.jpg",  caption: "" },  // hikers on trail
-  { src: "media/photos/photo-4.jpg",  caption: "" },  // Point Reyes lighthouse
-  { src: "media/photos/photo-13.jpg", caption: "" },  // Banner Peak (vintage)
-  { src: "media/photos/photo-2.jpg",  caption: "" },  // sunset silhouette
-  { src: "media/photos/photo-6.jpg",  caption: "" },  // boulder portrait (smoky Sierra)
-  { src: "media/photos/photo-10.jpg", caption: "" },  // Crater Lake
-  { src: "media/photos/photo-11.jpg", caption: "" },  // redwoods
-  { src: "media/photos/photo-7.jpg",  caption: "" },  // hazy lake (smoky Sierra)
-  { src: "media/photos/photo-12.jpg", caption: "" },  // snowy range (vintage)
-  { src: "media/photos/photo-3.jpg",  caption: "" },  // swimmers / alpine lake
+const COLLAGES = [
+  [
+    { src: "media/photos/photo-1.jpg",  caption: "" },  // foggy field
+    { src: "media/photos/photo-8.jpg",  caption: "" },  // Cathedral Peak
+    { src: "media/photos/photo-9.jpg",  caption: "" },  // harbor boats
+    { src: "media/photos/photo-5.jpg",  caption: "" },  // hikers on trail
+    { src: "media/photos/photo-4.jpg",  caption: "" },  // Point Reyes lighthouse
+    { src: "media/photos/photo-13.jpg", caption: "" },  // Banner Peak (vintage)
+    { src: "media/photos/photo-2.jpg",  caption: "" },  // sunset silhouette
+    { src: "media/photos/photo-6.jpg",  caption: "" },  // boulder portrait (smoky Sierra)
+    { src: "media/photos/photo-10.jpg", caption: "" },  // Crater Lake
+    { src: "media/photos/photo-11.jpg", caption: "" },  // redwoods
+    { src: "media/photos/photo-7.jpg",  caption: "" },  // hazy lake (smoky Sierra)
+    { src: "media/photos/photo-12.jpg", caption: "" },  // snowy range (vintage)
+    { src: "media/photos/photo-3.jpg",  caption: "" }   // swimmers / alpine lake
+  ],
+  [
+    { src: "media/photos/photo-14.jpg", caption: "" },  // pink cloud over the range
+    { src: "media/photos/photo-15.jpg", caption: "" },  // wooden schoolhouse
+    { src: "media/photos/photo-16.jpg", caption: "" },  // foggy forest trail
+    { src: "media/photos/photo-17.jpg", caption: "" },  // blue camper van
+    { src: "media/photos/photo-18.jpg", caption: "" },  // Half Dome
+    { src: "media/photos/photo-19.jpg", caption: "" },  // paddle steamer
+    { src: "media/photos/photo-20.jpg", caption: "" },  // desert road, sun flare (vintage)
+    { src: "media/photos/photo-21.jpg", caption: "" },  // granite slopes
+    { src: "media/photos/photo-22.jpg", caption: "" },  // bench view, Mt Jefferson
+    { src: "media/photos/photo-23.jpg", caption: "" },  // on the bridge
+    { src: "media/photos/photo-24.jpg", caption: "" },  // valley (vintage)
+    { src: "media/photos/photo-25.jpg", caption: "" },  // riders above the clouds
+    { src: "media/photos/photo-26.jpg", caption: "" }   // domes at dusk
+  ]
 ];
 
 /* Expose for both pages (loaded as a plain script, file:// friendly). */
 window.PROJECTS = PROJECTS;
-window.PHOTOS = PHOTOS;
+window.COLLAGES = COLLAGES;

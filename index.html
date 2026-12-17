@@ -85,9 +85,15 @@
   <!-- photography -->
   <section class="section band" id="photography">
     <div class="wrap">
-      <div class="section-head">
-        <h2>Photography</h2>
-        <p>A few frames — a collaboration with my friends <a href="https://www.instagram.com/andresrond0n/" target="_blank" rel="noopener">Andres Rondón</a> and Ammar Chishty.</p>
+      <div class="section-head with-pager">
+        <div>
+          <h2>Photography</h2>
+          <p>A few frames — a collaboration with my friends <a href="https://www.instagram.com/andresrond0n/" target="_blank" rel="noopener">Andres Rondón</a> and Ammar Chishty.</p>
+        </div>
+        <div class="pager" id="photo-pager" hidden>
+          <span id="photo-count" aria-live="polite"></span>
+          <button class="btn orange" id="photo-next" type="button">Next &rarr;</button>
+        </div>
       </div>
       <div class="scatter" id="photo-grid"><!-- injected --></div>
     </div>
@@ -101,7 +107,7 @@
     </div>
   </footer>
 
-  <script src="projects.js?v=3"></script>
+  <script src="projects.js?v=5"></script>
   <script>
     /* ---- build cards from PROJECTS ---- */
     const grid = document.getElementById('card-grid');
@@ -122,19 +128,49 @@
 
     document.getElementById('year').textContent = new Date().getFullYear();
 
-    /* ---- build photography collage (auto masonry scatter) ---- */
+    /* ---- photography collages (auto masonry scatter, one shown at a time) ---- */
     const photoGrid = document.getElementById('photo-grid');
-    const photos = window.PHOTOS || [];
-    if (photos.length) {
-      const PHOTO_V = 5;   // bump this whenever photos are re-processed, to bypass browser cache
-      photoGrid.innerHTML = photos.map(function (ph) {
-        return '<figure class="snap">'
-          + '<img src="' + ph.src + '?v=' + PHOTO_V + '" alt="' + (ph.caption || '') + '" />'
-          + (ph.caption ? '<figcaption>' + ph.caption + '</figcaption>' : '')
-          + '</figure>';
-      }).join('');
+    const collages = (window.COLLAGES || []).filter(function (c) { return c.length; });
+    if (collages.length) {
+      const PHOTO_V = 6;   // bump this whenever photos are re-processed, to bypass browser cache
+      let shown = 0;       // which collage is on the page
+      let photos = [];     // its photos
+      let snaps = [];      // and their prints
+      let asked = 0;       // the latest switch asked for; a slower, older one is dropped
 
-      const snaps = Array.prototype.slice.call(photoGrid.querySelectorAll('.snap'));
+      function srcOf(ph) { return ph.src + '?v=' + PHOTO_V; }
+
+      // resolves once every photo has loaded (or failed), so the layout knows each one's shape
+      function loadPhotos(list) {
+        return Promise.all(list.map(function (ph) {
+          return new Promise(function (done) {
+            const img = new Image();
+            img.onload = img.onerror = done;
+            img.src = srcOf(ph);
+          });
+        }));
+      }
+
+      function showCollage(n) {
+        const ask = ++asked;
+        return loadPhotos(collages[n]).then(function () {
+          if (ask !== asked) return;
+          shown = n;
+          photos = collages[n];
+          photoGrid.innerHTML = photos.map(function (ph) {
+            return '<figure class="snap">'
+              + '<img src="' + srcOf(ph) + '" alt="' + (ph.caption || '') + '" />'
+              + (ph.caption ? '<figcaption>' + ph.caption + '</figcaption>' : '')
+              + '</figure>';
+          }).join('');
+          snaps = Array.prototype.slice.call(photoGrid.querySelectorAll('.snap'));
+          snaps.forEach(function (snap, i) {
+            snap.addEventListener('click', function () { openLb(i); });
+          });
+          const waiting = snaps.map(function (snap) { return snap.querySelector('img').decode().catch(function () {}); });
+          return Promise.all(waiting).then(function () { if (ask === asked) layout(); });
+        });
+      }
 
       // deterministic pseudo-random so the layout is stable across reloads
       function rand(seed) { const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
@@ -145,6 +181,7 @@
         const colW = W / cols;
         const photoW = Math.round(colW * 1.18);        // wider than column => horizontal overlap
         const colH = new Array(cols).fill(0);
+        const seed = shown * 40;                       // each collage gets its own scatter
 
         snaps.forEach(function (snap, i) {
           const img = snap.querySelector('img');
@@ -158,12 +195,12 @@
           let col = 0;
           for (let c = 1; c < cols; c++) if (colH[c] < colH[col]) col = c;
 
-          const jx = (rand(i + 1) - 0.5) * colW * 0.18;  // gentle horizontal jitter
-          const jy = (rand(i + 9) - 0.5) * 26;           // vertical jitter
+          const jx = (rand(seed + i + 1) - 0.5) * colW * 0.18;  // gentle horizontal jitter
+          const jy = (rand(seed + i + 9) - 0.5) * 26;           // vertical jitter
           let x = col * colW + (colW - w) / 2 + jx;
           x = Math.max(2, Math.min(W - w - 2, x));        // keep inside the container
           const y = Math.max(0, colH[col] + jy);
-          const rot = (rand(i + 4) - 0.5) * 8;            // -4deg .. +4deg
+          const rot = (rand(seed + i + 4) - 0.5) * 8;     // -4deg .. +4deg
 
           snap.style.width = w + 'px';
           snap.style.setProperty('--x', Math.round(x) + 'px');
@@ -178,16 +215,27 @@
         photoGrid.style.height = (Math.max.apply(null, colH) + 40) + 'px';
       }
 
-      // lay out once images know their size, and on resize
-      let pending = snaps.length;
-      snaps.forEach(function (snap) {
-        const img = snap.querySelector('img');
-        const done = function () { if (--pending <= 0) layout(); };
-        if (img.complete && img.naturalWidth) done();
-        else { img.addEventListener('load', done); img.addEventListener('error', done); }
-      });
       let rt;
       window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(layout, 150); });
+
+      /* ---- the "Next" button steps through the collages ---- */
+      const pager = document.getElementById('photo-pager');
+      const nextBtn = document.getElementById('photo-next');
+      const count = document.getElementById('photo-count');
+      function label(n) { count.textContent = (n + 1) + ' / ' + collages.length; }
+      label(0);
+      pager.hidden = collages.length < 2;
+      nextBtn.addEventListener('click', function () {
+        const n = (shown + 1) % collages.length;
+        nextBtn.disabled = true;
+        photoGrid.classList.add('leaving');
+        showCollage(n).then(function () {
+          label(n);
+          photoGrid.classList.remove('leaving');
+          nextBtn.disabled = false;
+          loadPhotos(collages[(n + 1) % collages.length]);   // have the one after ready
+        });
+      });
 
       /* ---- lightbox: click a photo to expand ---- */
       const lb = document.createElement('div');
@@ -204,7 +252,7 @@
       function showAt(i) {
         current = (i + photos.length) % photos.length;
         const ph = photos[current];
-        lbImg.src = ph.src + '?v=' + PHOTO_V;
+        lbImg.src = srcOf(ph);
         lbImg.alt = ph.caption || '';
         lbCap.textContent = ph.caption || '';
         lbCap.style.display = ph.caption ? '' : 'none';
@@ -212,9 +260,6 @@
       function openLb(i) { showAt(i); lb.classList.add('open'); document.body.classList.add('lb-open'); }
       function closeLb() { lb.classList.remove('open'); document.body.classList.remove('lb-open'); }
 
-      snaps.forEach(function (snap, i) {
-        snap.addEventListener('click', function () { openLb(i); });
-      });
       lb.querySelector('.lb-close').addEventListener('click', closeLb);
       lb.querySelector('.lb-prev').addEventListener('click', function (e) { e.stopPropagation(); showAt(current - 1); });
       lb.querySelector('.lb-next').addEventListener('click', function (e) { e.stopPropagation(); showAt(current + 1); });
@@ -225,9 +270,13 @@
         else if (e.key === 'ArrowLeft') showAt(current - 1);
         else if (e.key === 'ArrowRight') showAt(current + 1);
       });
+
+      showCollage(0).then(function () {
+        if (collages.length > 1) loadPhotos(collages[1]);    // ready before the first click
+      });
     } else {
       photoGrid.outerHTML = '<div class="photo-empty">No photos yet — add image files to '
-        + '<code>media/photos/</code> and list them in the <code>PHOTOS</code> array in '
+        + '<code>media/photos/</code> and list them in the <code>COLLAGES</code> array in '
         + '<code>projects.js</code>.</div>';
     }
 

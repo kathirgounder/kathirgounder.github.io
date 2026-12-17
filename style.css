@@ -279,6 +279,14 @@ ul.card-grid {
 .post .media { margin: 28px 0; }
 .post .media figure { margin: 0 0 26px; }
 .post .media video { width: 100%; border: var(--dash); border-radius: var(--radius); display: block; background: var(--panel); }
+@media (min-width: 900px) { .post .media.wide { width: min(1116px, 100vw - 64px); margin-left: 50%; transform: translateX(-50%); } }   /* wider than the text column */
+.post .media .side-by-side { display: flex; align-items: flex-start; gap: 14px; }   /* shares set inline, so both come out equally tall */
+.post .media .side-by-side > * { min-width: 0; }
+@media (max-width: 700px) { .post .media .side-by-side { flex-direction: column; } .post .media .side-by-side > * { width: 100%; } }
+.post .media .side-by-side video { margin-bottom: 6px; }
+.post .media .side-by-side span { display: block; color: var(--ink-soft); font-size: 12px; line-height: 1.6; }
+.post .media .side-by-side a { color: var(--ink-soft); font-size: 12px; text-decoration: none; }
+.post .media .side-by-side img { display: block; width: 100%; height: auto; border: var(--dash); border-radius: var(--radius); margin-bottom: 6px; }
 .post .media figcaption { color: var(--ink-soft); font-size: 12px; margin-top: 8px; }
 
 /* ---------- photography (organic scatter, JS-positioned) ---------- */
@@ -308,6 +316,14 @@ ul.card-grid {
   box-shadow: 0 18px 42px rgba(60,45,15,.34);
   z-index: 50 !important;
 }
+
+.section-head.with-pager { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 18px; }
+.section-head.with-pager p { margin-bottom: 0; }
+.pager { display: flex; align-items: center; gap: 14px; color: var(--ink-soft); font-size: 13px; }
+.pager[hidden] { display: none; }
+.pager .btn:disabled { opacity: .6; cursor: default; }
+.scatter { transition: opacity .18s ease; }
+.scatter.leaving { opacity: 0; }
 
 .photo-empty {
   border: var(--dash); border-radius: var(--radius);

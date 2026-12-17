@@ -13,7 +13,7 @@ Personal portfolio site. Static HTML/CSS/JS, no build step.
 
 ## Editing
 - **Add a project:** add an object to `PROJECTS` in `projects.js`.
-- **Add photos:** drop processed images in `media/photos/` and list them in `PHOTOS`.
+- **Add photos:** drop processed images in `media/photos/` and list them in a collage in `COLLAGES`; the Next button steps through the collages.
 
 ## Local preview
 Serve over HTTP (cache-busting and media behave correctly):

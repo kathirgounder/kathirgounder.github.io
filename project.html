@@ -37,7 +37,7 @@
     </div>
   </footer>
 
-  <script src="projects.js?v=3"></script>
+  <script src="projects.js?v=5"></script>
   <script>
     function escapeHtml(s) {
       return String(s).replace(/[&<>"]/g, function (c) {
@@ -47,6 +47,24 @@
 
     function getParam(name) {
       return new URLSearchParams(window.location.search).get(name);
+    }
+
+    function figure(v) {
+      return '<figure>'
+        + '<video src="' + v.src + '" controls muted playsinline loop preload="metadata"></video>'
+        + (v.caption ? '<figcaption>' + escapeHtml(v.caption) + '</figcaption>' : '')
+        + '</figure>';
+    }
+
+    // pictures or videos in one row; each one's share of the width is its shape (width / height), so all are equally tall
+    function sideBySide(block) {
+      return '<div class="media wide"><figure><div class="side-by-side">' + (block.images || block.videos).map(function (it) {
+        const label = it.label ? '<span>' + escapeHtml(it.label) + '</span>' : '';
+        const grow = ' style="flex: ' + (it.shape || 1) + ' 1 0"';
+        return block.images
+          ? '<a' + grow + ' href="' + it.src + '" target="_blank" rel="noopener"><img src="' + it.src + '" alt="' + escapeHtml(it.label || '') + '" loading="lazy" />' + label + '</a>'
+          : '<div' + grow + '><video src="' + it.src + '" controls muted playsinline loop preload="metadata"></video>' + label + '</div>';
+      }).join('') + '</div>' + (block.caption ? '<figcaption>' + escapeHtml(block.caption) + '</figcaption>' : '') + '</figure></div>';
     }
 
     const id = getParam('id');
@@ -72,6 +90,8 @@
       const body = (project.body || []).map(function (block) {
         if (block.h) return '<h2>' + escapeHtml(block.h) + '</h2>';
         if (block.p) return '<p>' + block.p + '</p>'; // HTML intentionally allowed in paragraphs
+        if (block.images || block.videos) return sideBySide(block);
+        if (block.video) return '<div class="media">' + figure({ src: block.video, caption: block.caption }) + '</div>';
         return '';
       }).join('');
 
@@ -91,12 +111,7 @@
         media = '<div class="vcluster" id="vcluster">' + circles + '</div>'
           + '<p class="cluster-legend">All playing at once — click any to watch full-size.</p>';
       } else {
-        media = vids.map(function (v) {
-          return '<figure>'
-            + '<video src="' + v.src + '" controls muted playsinline loop preload="metadata"></video>'
-            + (v.caption ? '<figcaption>' + escapeHtml(v.caption) + '</figcaption>' : '')
-            + '</figure>';
-        }).join('');
+        media = vids.map(figure).join('');
         media = media ? '<div class="media">' + media + '</div>' : '';
       }
 
