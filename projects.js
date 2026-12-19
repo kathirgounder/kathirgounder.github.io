@@ -54,6 +54,7 @@ const PROJECTS = [
       { h: "Does it work? Surveyed targets in Switzerland" },
       { p: "EPFL flew a fixed-wing drone over farmland near Lausanne and surveyed targets on the ground. The solve never sees them. With two flights in one map, it misses them by <strong>3.9 cm in 3D (RMS over 38 targets)</strong>. The dataset's authors got 3.6 cm on one flight using a two-frequency receiver; I only use one frequency. The two videos at the top are a splat of one of those flights." },
       { p: "One surprise came out of this. The two flights disagreed about the height of the ground by more than a meter in some fields. They were flown twelve days apart in early summer: the corn had grown and the grain had been cut. Now the pipeline only ties flights together on ground whose height didn't change." },
+      { video: "media/swiss-two-days.mp4", caption: "Both flights in one map: 580 pictures, 15.7 million splats, 0.59 square km. Each piece of ground is taught by one day only, because the crops changed in between: the July flight's block, and the June flight's corridor running 800 m north of it. Every frame is drawn from the map; no photograph is shown. Data: Skaloud, Cucci and Joseph Paul, EPFL 2021, CC BY 4.0." },
 
       { h: "And against RTK in Hong Kong" },
       { p: "On three flights of the public MARS-LVIG dataset, over an airfield in Hong Kong, the antenna path differs from the drone's own real-time RTK by <strong>3.9 to 5.1 cm RMS</strong>. First comes the sparse reconstruction, then a color splat trained on its poses." },
@@ -66,7 +67,6 @@ const PROJECTS = [
 
       { h: "28 Wing flights in one map" },
       { p: "Then the real thing: 28 of Wing's test flights. Twelve are solved together and the other sixteen are fitted to them one at a time. The splat trained on all of them covers 3.9 square km." },
-      { video: "media/wing-map.mp4", caption: "28 Wing flights in one map: 3.9 square km, 27 million splats. Every frame is drawn from the map; no photograph is shown." },
       { images: [
           { src: "media/wing-map-from-above.jpg", label: "The map, from straight above" },
           { src: "media/wing-flights-per-cell.jpg", label: "How many flights crossed each cell" }
