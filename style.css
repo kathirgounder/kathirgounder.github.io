@@ -84,8 +84,9 @@ a { color: var(--blue-link); }
 .btn.orange { background: var(--orange); color: #fff; border: 1px solid var(--orange); }
 
 /* ---------- layout ---------- */
-.wrap { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
-.section { padding: 56px 0; }
+/* .wrap sets only the sides and .section only top and bottom, so an element with both classes keeps both */
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: 32px; padding-right: 32px; }
+.section { padding-top: 56px; padding-bottom: 56px; }
 
 /* ---------- hero ---------- */
 .hero { display: grid; grid-template-columns: 1.4fr .9fr; gap: 40px; align-items: start; }
@@ -387,7 +388,7 @@ a, button, .card, .bubble, .snap, .btn { -webkit-tap-highlight-color: transparen
 @media (max-width: 820px) {
   .hero { grid-template-columns: 1fr; }
   .def-grid { grid-template-columns: 1fr; }
-  .wrap { padding: 0 18px; }
+  .wrap { padding-left: 18px; padding-right: 18px; }
 
   /* nav: brand + buttons on row 1, nav links full-width on row 2 */
   .nav { flex-wrap: wrap; gap: 12px 14px; padding: 14px 18px; }

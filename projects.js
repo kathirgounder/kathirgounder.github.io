@@ -37,47 +37,38 @@ const PROJECTS = [
       live: ""
     },
     videos: [
-      { src: "media/swiss-tour.mp4", caption: "Farmland near Lausanne, rebuilt from one flight of a fixed-wing drone: 418 pictures, 16 million splats. Every frame is drawn from the map; no photograph is shown. Data: Skaloud, Cucci and Joseph Paul, EPFL 2021, CC BY 4.0." },
-      { src: "media/swiss-targets.mp4", caption: "The same splat over the surveyed targets. The numbers are our miss at each one: east / north / height. This splat uses an earlier single-flight solve (6.5 cm RMS); the two-flight map is at 3.9 cm." }
+      { src: "media/swiss-tour.mp4", caption: "Farmland near Lausanne from one fixed-wing flight: 418 pictures, 16 million splats. Every frame is drawn from the map. Data: Skaloud, Cucci and Joseph Paul, EPFL 2021, CC BY 4.0." },
+      { src: "media/swiss-targets.mp4", caption: "The same splat over the surveyed targets, with our miss at each: east / north / height. From an earlier single-flight solve (6.5 cm RMS); the two-flight map is at 3.9 cm." }
     ],
     body: [
-      { p: "A drone comes home with three logs: raw satellite signals, an inertial sensor, and thousands of pictures. This project, in Dr. Frank Dellaert's lab with flight data from <a href='https://wing.com' target='_blank' rel='noopener'>Wing</a>, turns those logs into one 3D map placed on the Earth, with no survey markers on the ground. On public data, where the answer is known, it's good to a few centimeters." },
+      { p: "Raw satellite signals, an inertial sensor and pictures from a drone flight, solved into one 3D map placed on the Earth, with no survey markers on the ground. Built in Dr. Frank Dellaert's lab with flight data from <a href='https://wing.com' target='_blank' rel='noopener'>Wing</a>: 28 test flights in one map. Good to a few centimeters on public data, where the answer is known." },
 
-      { h: "The trick: count wavelengths" },
-      { p: "Ordinary GPS ranging is good to about a meter. The radio wave underneath it can be measured to millimeters, but the receiver only sees where it is within a wave, not how many whole waves sit between it and the satellite. Each wave is 19 cm long, so one wrong count is a 19 cm mistake. Solve for those counts, hold them at whole numbers, and meters become centimeters." },
+      { h: "Counting wavelengths" },
+      { p: "GPS ranging is good to about a meter. The radio wave under it is good to millimeters, once you know how many whole 19 cm waves sit between receiver and satellite. Solve for those counts as whole numbers and meters become centimeters." },
 
       { h: "Four factor graphs" },
       { p: "Everything is solved in <code>GTSAM</code>, one graph feeding the next:" },
       { p: "<strong>1. Positions.</strong> Satellite signals from the drone and a base station give the antenna's path and the whole-number counts.<br><strong>2. Camera poses.</strong> With that path held, the pictures and the inertial sensor give the camera's pose for every picture.<br><strong>3. Joint map.</strong> Several flights share landmarks and are solved together, along with each flight's camera clock error.<br><strong>4. Registration.</strong> Every other flight is fitted to the finished map, one at a time." },
       { p: "The splats are then trained on those poses. The poses stay fixed: they are never nudged to make a render look better." },
 
-      { h: "Does it work? Surveyed targets in Switzerland" },
-      { p: "EPFL flew a fixed-wing drone over farmland near Lausanne and surveyed targets on the ground. The solve never sees them. With two flights in one map, it misses them by <strong>3.9 cm in 3D (RMS over 38 targets)</strong>. The dataset's authors got 3.6 cm on one flight using a two-frequency receiver; I only use one frequency. The two videos at the top are a splat of one of those flights." },
-      { p: "One surprise came out of this. The two flights disagreed about the height of the ground by more than a meter in some fields. They were flown twelve days apart in early summer: the corn had grown and the grain had been cut. Now the pipeline only ties flights together on ground whose height didn't change." },
-      { video: "media/swiss-two-days.mp4", caption: "Both flights in one map: 580 pictures, 15.7 million splats, 0.59 square km. Each piece of ground is taught by one day only, because the crops changed in between: the July flight's block, and the June flight's corridor running 800 m north of it. Every frame is drawn from the map; no photograph is shown. Data: Skaloud, Cucci and Joseph Paul, EPFL 2021, CC BY 4.0." },
+      { h: "Switzerland: surveyed targets" },
+      { p: "Two EPFL flights over farmland near Lausanne, solved into one map, miss 38 surveyed targets by <strong>3.9 cm in 3D (RMS)</strong>. The solve never sees the targets. The dataset's authors got 3.6 cm on one flight with a two-frequency receiver; this uses one frequency. The flights are twelve days apart and in some fields the crops changed height by more than a meter, so flights are tied together only on ground that didn't change." },
+      { video: "media/swiss-two-days.mp4", caption: "Both flights in one map: 580 pictures, 15.7 million splats. Each piece of ground is taught by one day only. Data: Skaloud, Cucci and Joseph Paul, EPFL 2021, CC BY 4.0." },
 
-      { h: "And against RTK in Hong Kong" },
-      { p: "On three flights of the public MARS-LVIG dataset, over an airfield in Hong Kong, the antenna path differs from the drone's own real-time RTK by <strong>3.9 to 5.1 cm RMS</strong>. First comes the sparse reconstruction, then a color splat trained on its poses." },
-      { video: "media/hongkong-sparse.mp4", caption: "The sparse reconstruction of one flight: 91,918 landmarks, and in gold the path through the 696 pictures that placed them." },
+      { h: "Hong Kong: against RTK" },
+      { p: "On three flights of the public MARS-LVIG dataset, over an airfield in Hong Kong, the antenna path differs from the drone's own real-time RTK by <strong>3.9 to 5.1 cm RMS</strong>." },
+      { video: "media/hongkong-sparse.mp4", caption: "Sparse reconstruction of one flight: 91,918 landmarks, with the path through the 696 pictures in gold." },
       { videos: [
-          { src: "media/hongkong-tour.mp4", label: "A tour of the splat: 5 million splats, no photograph shown", shape: 1.778 },
-          { src: "media/hongkong-replay.mp4", label: "The flight replayed at 10x: the drone's picture, then the map from the same pose", shape: 2.388 }
+          { src: "media/hongkong-tour.mp4", label: "Tour of the splat: 5 million splats", shape: 1.778 },
+          { src: "media/hongkong-replay.mp4", label: "The flight at 10x: the drone's picture, then the map from the same pose", shape: 2.388 }
         ],
         caption: "22 of the 652 pictures in the replay were kept out of training. Data: MARS-LVIG, CC BY-NC-SA; these videos carry the same license." },
 
-      { h: "28 Wing flights in one map" },
-      { p: "Then the real thing: 28 of Wing's test flights. Twelve are solved together and the other sixteen are fitted to them one at a time. The splat trained on all of them covers 3.9 square km." },
-      { images: [
-          { src: "media/wing-map-from-above.jpg", label: "The map, from straight above" },
-          { src: "media/wing-flights-per-cell.jpg", label: "How many flights crossed each cell" }
-        ],
-        caption: "The same ground at the same scale. Up to 12 of the 28 flights cross near the landing pads; at the edges there is only one. Holes in the map are ground the cameras didn't cover. Flight counts redrawn from Wing's coverage map. Satellite imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community." },
-
-      { h: "What it can't do" },
-      { p: "Centimeter accuracy is measured on the public datasets, not on Wing's site, where there is nothing surveyed to compare with. The map is only as good as what the drones looked at: the edges that few pictures cover are thin. And it all runs after the flight, not during it." },
+      { h: "Limits" },
+      { p: "Accuracy is measured on the public datasets; Wing's site has nothing surveyed to compare with. Ground that few pictures cover comes out thin. Everything runs after the flight, not during it." },
 
       { h: "Tech" },
-      { p: "<code>GTSAM</code>, Python, <code>gsplat</code>, Brush, OpenCV. FlexGlue matches tie the two Swiss flights together and seed the Wing and Hong Kong splats. The reconstruction code is open source as <a href='https://github.com/kathirgounder/flightmap' target='_blank' rel='noopener'>flightmap</a>, with a Swiss flight bundled so you can run it in half a minute. Wing's data is not included." }
+      { p: "<code>GTSAM</code>, Python, <code>gsplat</code>, Brush, OpenCV. FlexGlue matches tie flights together and seed the splats. Open source as <a href='https://github.com/kathirgounder/flightmap' target='_blank' rel='noopener'>flightmap</a>, with a Swiss flight bundled that runs in half a minute. Wing's data is not included." }
     ]
   },
 
