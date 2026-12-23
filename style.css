@@ -103,6 +103,10 @@ a { color: var(--blue-link); }
   margin: 0 0 22px 0;
   font-weight: 700;
 }
+/* The dot between the headline's topics. A space in this font is as wide as a letter (0.6em), which leaves a hole
+   on each side of so small a mark; this leaves 0.25em on each side (0.6 - 0.35 for the space after the dot).
+   That space is inside the span and is where a line may end, so the dot ends a line and never starts one. */
+.hero h1 .sep { margin-left: .25em; word-spacing: -.35em; }
 .hero .lede { font-size: 15px; max-width: 52ch; }
 .hero .built { color: var(--orange); margin-top: 26px; margin-bottom: 6px; }
 .hero ul.bullets { list-style: none; padding: 0; margin: 0; }
