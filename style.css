@@ -333,6 +333,9 @@ ul.card-grid {
 
 .section-head.with-pager { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 18px; }
 .section-head.with-pager p { margin-bottom: 0; }
+/* The heading and intro may narrow to 24em, so the pager keeps its place at the right of the same row however long
+   the intro is. On a screen too narrow for both, the pager drops to its own row below. */
+.section-head.with-pager > div:first-child { flex: 1 1 24em; }
 .pager { display: flex; align-items: center; gap: 14px; color: var(--ink-soft); font-size: 13px; }
 .pager[hidden] { display: none; }
 .pager .btn:disabled { opacity: .6; cursor: default; }

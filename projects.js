@@ -204,6 +204,13 @@ const COLLAGES = [
     { src: "media/photos/photo-24.jpg", caption: "" },  // valley (vintage)
     { src: "media/photos/photo-25.jpg", caption: "" },  // riders above the clouds
     { src: "media/photos/photo-26.jpg", caption: "" }   // domes at dusk
+  ],
+  [
+    { src: "media/photos/photo-27.jpg", caption: "" },  // ice plant on a coastal bluff (film)
+    { src: "media/photos/photo-28.jpg", caption: "" },  // driftwood posts, golden sunset (film)
+    { src: "media/photos/photo-29.jpg", caption: "" },  // driftwood posts under storm clouds (film)
+    { src: "media/photos/photo-30.jpg", caption: "" },  // log on the beach, grey sky (film)
+    { src: "media/photos/photo-31.jpg", caption: "" }   // driftwood stump at sunset (film)
   ]
 ];
 
