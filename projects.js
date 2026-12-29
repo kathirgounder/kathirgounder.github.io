@@ -176,6 +176,7 @@ const PROJECTS = [
 // Order is tuned so similar / same-scene shots aren't placed next to each other.
 const COLLAGES = [
   [
+    { src: "media/photos/photo-23.jpg", caption: "" },  // Mel on the footbridge, Salem, Oregon
     { src: "media/photos/photo-1.jpg",  caption: "" },  // foggy field
     { src: "media/photos/photo-8.jpg",  caption: "" },  // Cathedral Peak
     { src: "media/photos/photo-9.jpg",  caption: "" },  // harbor boats
@@ -186,7 +187,6 @@ const COLLAGES = [
     { src: "media/photos/photo-6.jpg",  caption: "" },  // boulder portrait (smoky Sierra)
     { src: "media/photos/photo-10.jpg", caption: "" },  // Crater Lake
     { src: "media/photos/photo-11.jpg", caption: "" },  // redwoods
-    { src: "media/photos/photo-7.jpg",  caption: "" },  // hazy lake (smoky Sierra)
     { src: "media/photos/photo-12.jpg", caption: "" },  // snowy range (vintage)
     { src: "media/photos/photo-3.jpg",  caption: "" }   // swimmers / alpine lake
   ],
@@ -200,7 +200,7 @@ const COLLAGES = [
     { src: "media/photos/photo-20.jpg", caption: "" },  // desert road, sun flare (vintage)
     { src: "media/photos/photo-21.jpg", caption: "" },  // granite slopes
     { src: "media/photos/photo-22.jpg", caption: "" },  // bench view, Mt Jefferson
-    { src: "media/photos/photo-23.jpg", caption: "" },  // on the bridge
+    { src: "media/photos/photo-7.jpg",  caption: "" },  // hazy lake (smoky Sierra)
     { src: "media/photos/photo-24.jpg", caption: "" },  // valley (vintage)
     { src: "media/photos/photo-25.jpg", caption: "" },  // riders above the clouds
     { src: "media/photos/photo-26.jpg", caption: "" }   // domes at dusk
