@@ -205,7 +205,7 @@ a { color: var(--blue-link); }
 .def .word em { font-style: italic; font-weight: 400; color: var(--orange); }
 .def-grid .meaning { align-self: center; color: var(--ink); }
 
-/* ---------- project grid (video cards) ---------- */
+/* ---------- section headings ---------- */
 .section-head h2 {
   color: var(--orange);
   font-size: clamp(22px, 2.6vw, 30px);
@@ -213,13 +213,42 @@ a { color: var(--blue-link); }
 }
 .section-head p { color: var(--ink-soft); margin: 0 0 26px 0; }
 
-ul.card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 22px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
+/* ---------- project wheel (video cards on a ring that turns) ---------- */
+/* The cards stand on a ring seen from the side: one in front, its neighbours set back to the left and right, the
+   rest behind. The script in index.html places each card and turns the ring; these rules set the stage. */
+.wheel {
+  --card-w: clamp(220px, 70vw, 360px);
+  --card-h: calc(var(--card-w) * 39 / 31);
+  position: relative;
+  height: calc(var(--card-h) + 72px);       /* 36px above and below the cards, for their shadows */
+  margin: 0 -32px;                           /* out to the edges of .wrap, so a side card is cut by the screen edge only */
+  overflow: hidden;                          /* for browsers without clip */
+  overflow: clip;                            /* side cards never widen the page, and nothing here can scroll */
+  perspective: calc(var(--card-w) * 4);      /* the eye is four card widths from the front card */
+  touch-action: pan-y;                       /* an up-down swipe scrolls the page; a sideways one turns the wheel */
+  -webkit-user-select: none; user-select: none;
+  cursor: grab;
+}
+.wheel.dragging { cursor: grabbing; }
+.wheel.dragging .card { cursor: grabbing; }
+ul.wheel-ring {
+  position: absolute; inset: 0;
+  margin: 0; padding: 0; list-style: none;
+  transform-style: preserve-3d;              /* the cards share one space, so a nearer card covers a farther one */
+  pointer-events: none;                      /* this box lies in front of the cards set back, and would take their clicks */
+}
+.wheel-ring > li {
+  position: absolute; top: 36px; left: 50%;
+  width: var(--card-w); margin-left: calc(var(--card-w) / -2);
+  pointer-events: auto;
+  will-change: transform, opacity;
+}
+.wheel-ring .card { box-shadow: 0 12px 28px rgba(80,60,20,.20); -webkit-user-drag: none; }
+/* Paper haze: a card set back on the ring is tinted toward the band behind it. The script sets --haze per card. */
+.wheel-ring .card::after {
+  content: ""; position: absolute; inset: 0; z-index: 5;
+  background: var(--bg-band); opacity: var(--haze, 0);
+  pointer-events: none;
 }
 .card {
   position: relative;
@@ -266,15 +295,16 @@ ul.card-grid {
   padding: 4px 8px; border-radius: 999px;
 }
 
-.card.playing .name { opacity: 0; visibility: hidden; }
+/* With a mouse over the front card, its title steps aside so the whole preview shows. */
+@media (hover: hover) and (pointer: fine) { .wheel-ring li.front .card:hover .name { opacity: 0; } }
 
+/* "Tap to open": a last line under the subtitle, on touch screens and on the front card only. */
 .hint {
-  position: absolute; right: 10px; bottom: 10px; z-index: 4;
-  font-size: 11px; background: rgba(0,0,0,.45); color:#fff;
-  padding: 5px 8px; border-radius: 999px; letter-spacing: .5px;
-  opacity: .85; pointer-events: none; display: none;
+  display: none; margin-top: 9px;
+  font-size: 11px; background: rgba(0,0,0,.45); color: #fff;
+  padding: 4px 9px; border-radius: 999px; letter-spacing: .5px;
 }
-@media (hover: none) and (pointer: coarse) { .hint { display: inline-block; } }
+@media (hover: none) and (pointer: coarse) { .wheel-ring li.front .hint { display: inline-block; } }
 
 /* ---------- project detail page ---------- */
 .post { max-width: 820px; margin: 0 auto; }
@@ -405,6 +435,7 @@ a, button, .card, .bubble, .snap, .btn { -webkit-tap-highlight-color: transparen
   .hero { grid-template-columns: 1fr; --cluster-w: min(400px, 100vw - 36px); }   /* one column: the page less two 18px sides */
   .def-grid { grid-template-columns: 1fr; }
   .wrap { padding-left: 18px; padding-right: 18px; }
+  .wheel { margin: 0 -18px; }   /* still out to the edges of .wrap */
 
   /* nav: brand + buttons on row 1, nav links full-width on row 2 */
   .nav { flex-wrap: wrap; gap: 12px 14px; padding: 14px 18px; }

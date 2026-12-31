@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Spectral:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
 
@@ -75,11 +75,21 @@
   <!-- projects -->
   <section class="section band" id="projects">
     <div class="wrap">
-      <div class="section-head">
-        <h2>Projects</h2>
-        <p>Hover or focus to play previews. On touch devices, previews play as you scroll. Click or tap a card to open the write-up.</p>
+      <div class="section-head with-pager">
+        <div>
+          <h2>Projects</h2>
+          <p>Drag, swipe or use the arrows to turn the wheel. The card in front plays its preview. Click or tap it to open the write-up.</p>
+        </div>
+        <div class="pager" id="wheel-pager" hidden>
+          <span id="wheel-count" aria-live="polite"></span>
+          <button class="btn ghost" id="wheel-prev" type="button" aria-label="Previous project">&larr; Prev</button>
+          <button class="btn orange" id="wheel-next" type="button" aria-label="Next project">Next &rarr;</button>
+        </div>
       </div>
-      <ul class="card-grid" id="card-grid"><!-- cards injected by script --></ul>
+      <!-- The project cards stand on a ring that turns. The script at the end of this page builds one card for each entry of PROJECTS in projects.js. -->
+      <div class="wheel" id="wheel" role="group" aria-roledescription="carousel" aria-label="Projects">
+        <ul class="wheel-ring" id="card-grid"><!-- cards injected by script --></ul>
+      </div>
     </div>
   </section>
 
@@ -116,12 +126,11 @@
       const tag = p.tag ? '<span class="tag">' + p.tag + '</span>' : '';
       return ''
         + '<li>'
-        + '  <a class="card" href="project.html?id=' + encodeURIComponent(p.id) + '" aria-label="' + p.title + '">'
+        + '  <a class="card" href="project.html?id=' + encodeURIComponent(p.id) + '" aria-label="' + p.title + '" draggable="false">'
         + '    <div class="video">'
         + '      <video src="' + p.cardVideo + '" muted playsinline preload="metadata" loop aria-hidden="true"></video>'
         +        tag
-        + '      <div class="name"><h3>' + p.title + '</h3><p>' + (p.subtitle || '') + '</p></div>'
-        + '      <div class="hint">Tap to open</div>'
+        + '      <div class="name"><h3>' + p.title + '</h3><p>' + (p.subtitle || '') + '</p><span class="hint">Tap to open</span></div>'
         + '    </div>'
         + '  </a>'
         + '</li>';
@@ -281,56 +290,208 @@
         + '<code>projects.js</code>.</div>';
     }
 
-    /* ---- hover / focus / touch preview behavior ---- */
-    const isReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    /* ---- project wheel: the cards stand on a ring, the ring turns, and the card in front plays ---- */
+    const wheel = document.getElementById('wheel');
+    const items = Array.prototype.slice.call(grid.children);
+    const N = items.length;
+    if (N) {
+      const videos = items.map(function (li) { return li.querySelector('video'); });
+      const wheelCount = document.getElementById('wheel-count');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const isTouch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+      const STEP = 2 * Math.PI / N;   // the angle between two neighbouring cards on the ring
+      const FACE = 0.42;              // a card at angle a on the ring is turned by only this share of a, so the
+                                      // cards at the sides stay readable instead of standing edge-on
+      let R = 0;                      // radius of the ring, px
+      let dragPx = 1;                 // a sideways drag of this many px turns the ring by one card
+      let pos = 0;                    // which card is in front; a fraction while the ring turns, and it keeps
+                                      // counting past the last card (N is the first card again)
+      let target = 0;                 // the whole number pos is heading for
+      let raf = 0, lastT = 0;
 
-    function armCard(card) {
-      const video = card.querySelector('video');
-      const nameEl = card.querySelector('.name');
-      if (!video) return;
+      function mod(n) { return ((n % N) + N) % N; }
+      function frontIndex() { return mod(target); }
 
-      let isPointerOver = false;
-      let isFocused = false;
-      let inView = false;
+      function measure() {
+        const w = items[0].offsetWidth;
+        // A neighbour stands one card width to the side of the front card. With up to four cards the neighbours
+        // are a quarter turn or more away, so the radius is that distance; with more cards they are closer
+        // together on the ring and the radius grows to keep the same distance.
+        R = w / Math.sin(Math.min(STEP, Math.PI / 2));
+        dragPx = w * 0.9;
+      }
 
-      const setPlaying = (flag) => {
-        card.classList.toggle('playing', flag);
-        if (nameEl) nameEl.setAttribute('aria-hidden', flag ? 'true' : 'false');
-      };
-      // on touch, previews play while in view; on desktop, on hover/focus.
-      const wantPlay = () => isTouch ? inView : (isPointerOver || isFocused);
-      const tryPlay = () => {
-        if (!isReducedMotion && !document.hidden && wantPlay()) video.play().catch(() => {});
-      };
-      const tryPause = () => { video.pause(); };
+      // Puts every card where the ring's turn (pos) says. Seen from above, card i sits at angle a on a circle of
+      // radius R whose nearest point is the front: x = R sin a to the side, R (1 - cos a) back from the front.
+      function render() {
+        items.forEach(function (li, i) {
+          let d = (i - pos) % N;                           // cards away from the front, by the shorter way round
+          if (d > N / 2) d -= N; else if (d < -N / 2) d += N;
+          const a = d * STEP;
+          const x = R * Math.sin(a), z = R * (Math.cos(a) - 1);
+          const turn = Math.abs(a) * 180 / Math.PI;
+          const seen = Math.max(0, Math.min(1, (150 - turn) / 50));   // fades out from 100 to 150 degrees round
+          li.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,' + z.toFixed(1) + 'px) rotateY(' + (a * FACE).toFixed(4) + 'rad)';
+          li.style.opacity = seen.toFixed(3);
+          li.style.pointerEvents = seen < 0.05 ? 'none' : '';
+          li.style.setProperty('--haze', Math.min(0.5, 0.4 * (1 - Math.cos(a))).toFixed(3));   // paper haze over cards set back
+        });
+      }
 
-      // desktop hover / keyboard focus
-      card.addEventListener('mouseenter', () => { isPointerOver = true;  tryPlay(); });
-      card.addEventListener('mouseleave', () => { isPointerOver = false; tryPause(); });
-      card.addEventListener('focus', () => { isFocused = true;  tryPlay(); });
-      card.addEventListener('blur',  () => { isFocused = false; tryPause(); });
-      // NOTE: no touch handlers — taps fall through so the card link navigates.
+      /* ---- which video plays: the front card's, while the wheel is on screen ---- */
+      let inView = false, primed = false;
+      const priming = new Set();
+      function wantPlay(i) { return i === frontIndex() && inView && !document.hidden && !reducedMotion; }
+      function playFront() {
+        videos.forEach(function (v, i) {
+          if (wantPlay(i)) v.play().catch(function () {});
+          else if (!priming.has(v)) v.pause();
+        });
+      }
+      // A phone shows no picture for a video that has never played, so each one plays for an instant, once.
+      function prime() {
+        videos.forEach(function (v, i) {
+          if (v.readyState >= 2) return;
+          priming.add(v);
+          v.play().catch(function () {}).then(function () { priming.delete(v); if (!wantPlay(i)) v.pause(); });
+        });
+      }
+      new IntersectionObserver(function (entries) {
+        inView = entries[entries.length - 1].isIntersecting;
+        if (inView && !primed) { primed = true; prime(); }
+        playFront();
+      }, { threshold: 0.25 }).observe(wheel);
+      document.addEventListener('visibilitychange', playFront);
 
-      const io = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-          inView = entry.isIntersecting;
-          if (!inView) tryPause(); else tryPlay();
+      // after target changes: mark the front card, show its number, play its video
+      function sync() {
+        const f = frontIndex();
+        items.forEach(function (li, i) { li.classList.toggle('front', i === f); });
+        wheelCount.textContent = (f + 1) + ' / ' + N;
+        playFront();
+      }
+
+      /* ---- turning ---- */
+      function frame(t) {
+        const dt = Math.max(0, Math.min(0.05, (t - lastT) / 1000)); lastT = t;
+        const left = target - pos;
+        if (Math.abs(left) < 0.001) { pos = target; raf = 0; }
+        else { pos += left * (1 - Math.exp(-dt / 0.12)); raf = requestAnimationFrame(frame); }   // covers 63% of what is left every 0.12 s
+        render();
+      }
+      function turnTo(n) {
+        target = n;
+        sync();
+        if (reducedMotion) { pos = target; render(); return; }
+        if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(frame); }
+      }
+      function bringFront(i) {          // by the shorter way round
+        let d = mod(i - target);
+        if (d > N / 2) d -= N;
+        turnTo(target + d);
+      }
+
+      document.getElementById('wheel-pager').hidden = N < 2;
+      document.getElementById('wheel-prev').addEventListener('click', function () { turnTo(target - 1); });
+      document.getElementById('wheel-next').addEventListener('click', function () { turnTo(target + 1); });
+
+      /* ---- drag or swipe ---- */
+      let drag = null;          // the press in progress
+      let skipClick = false;    // the click that ends a drag opens nothing
+      let downFront = null;     // which card was in front when the press began
+
+      wheel.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        downFront = frontIndex();
+        drag = { id: e.pointerId, x0: e.clientX, pos0: pos, moved: false, x: e.clientX, t: e.timeStamp, v: 0 };
+      });
+      window.addEventListener('pointermove', function (e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        if (!drag.moved) {
+          if (Math.abs(e.clientX - drag.x0) < 6) return;       // under 6px is a click, not a drag
+          drag.moved = true; drag.x0 = e.clientX; drag.pos0 = pos;
+          cancelAnimationFrame(raf); raf = 0;
+          wheel.classList.add('dragging');
         }
-      }, { threshold: 0.25 });
-      io.observe(card);
+        const secs = (e.timeStamp - drag.t) / 1000;
+        if (secs > 0) drag.v = 0.7 * (-(e.clientX - drag.x) / dragPx / secs) + 0.3 * drag.v;   // cards per second, smoothed
+        drag.x = e.clientX; drag.t = e.timeStamp;
+        pos = drag.pos0 - (e.clientX - drag.x0) / dragPx;
+        if (Math.round(pos) !== target) { target = Math.round(pos); sync(); }
+        render();
+      });
+      function endDrag(e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        const d = drag; drag = null;
+        setTimeout(function () { skipClick = false; downFront = null; }, 0);
+        if (!d.moved) return;
+        wheel.classList.remove('dragging');
+        skipClick = true;
+        // A flick carries the wheel on, but by less than half a card: it can tip the wheel over to the next card,
+        // never past it. A hand that stopped before letting go throws nothing.
+        const thrown = e.timeStamp - d.t < 120 ? Math.max(-0.45, Math.min(0.45, d.v * 0.18)) : 0;
+        turnTo(Math.round(pos + thrown));
+      }
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+      wheel.addEventListener('dragstart', function (e) { e.preventDefault(); });
 
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) video.pause(); else tryPlay();
+      /* ---- click: the front card opens its write-up, any other card comes to the front ---- */
+      wheel.addEventListener('click', function (e) {
+        const li = e.target.closest('li');
+        const front = downFront === null ? frontIndex() : downFront;
+        if (skipClick) { e.preventDefault(); return; }
+        if (!li || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const i = items.indexOf(li);
+        if (i !== front) { e.preventDefault(); bringFront(i); }
       });
 
-      video.addEventListener('playing', () => setPlaying(true));
-      video.addEventListener('pause',   () => setPlaying(false));
-      video.addEventListener('ended',   () => setPlaying(false));
-    }
+      /* ---- keyboard: Tab to a card brings it to the front; left and right arrows turn the wheel ---- */
+      // Only focus that came from the keyboard counts: a mouse press also focuses a card, and its click is handled above.
+      function fromKeyboard(el) { try { return el.matches(':focus-visible'); } catch (err) { return true; } }   // old browsers do not know :focus-visible
+      grid.addEventListener('focusin', function (e) {
+        const li = e.target.closest('li');
+        if (li && fromKeyboard(e.target)) bringFront(items.indexOf(li));
+      });
+      wheel.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        turnTo(target + (e.key === 'ArrowRight' ? 1 : -1));
+        items[frontIndex()].querySelector('a').focus({ preventScroll: true });
+      });
 
-    document.querySelectorAll('.card').forEach(armCard);
+      /* ---- trackpad: one sideways swipe turns the wheel by one card ---- */
+      // A trackpad keeps sending smaller and smaller pushes for about a second after the fingers lift (coasting).
+      // Those belong to the swipe that already turned the wheel, so they are ignored until a push grows again.
+      let pushed = 0;         // sideways px gathered so far in this swipe
+      let coasting = false;   // this swipe has already turned the wheel
+      let peak = 0, low = 0;  // the largest push since the wheel turned, and the smallest one since that largest
+      let swipeEnd = 0;
+      wheel.addEventListener('wheel', function (e) {
+        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;    // up-down scrolling belongs to the page
+        e.preventDefault();
+        const dx = e.deltaX * (e.deltaMode === 1 ? 16 : 1), size = Math.abs(dx);
+        if (coasting) {
+          if (size >= peak) { peak = size; low = size; }         // still speeding up: the same swipe
+          else if (size < low) low = size;                       // dying down
+          else if (size > low + 20) coasting = false;            // died down, now clearly growing: a new swipe
+        }
+        if (!coasting) {
+          pushed += dx;
+          if (Math.abs(pushed) > 40) {
+            turnTo(target + (pushed > 0 ? 1 : -1));
+            pushed = 0; coasting = true; peak = size; low = size;
+          }
+        }
+        clearTimeout(swipeEnd);
+        swipeEnd = setTimeout(function () { pushed = 0; coasting = false; }, 140);
+      }, { passive: false });
+
+      window.addEventListener('resize', function () { measure(); render(); });
+      measure(); render(); sync();
+    } else {
+      wheel.hidden = true;
+    }
   </script>
 </body>
 </html>

@@ -5,7 +5,7 @@ Personal portfolio site. Static HTML/CSS/JS, no build step.
 **Live:** https://kathirgounder.github.io
 
 ## Structure
-- `index.html` — landing page (hero video cluster, projects, photography collage)
+- `index.html` — landing page (hero video cluster, project wheel, photography collage)
 - `project.html` — data-driven project write-up page (`?id=<project>`)
 - `projects.js` — single source of truth for projects + photos
 - `style.css` — shared theme
